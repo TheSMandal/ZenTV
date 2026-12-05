@@ -8,6 +8,15 @@ real set-top box: direct Live TV, a transparent info banner, a mini
 guide, a full TV guide, a timeline programme guide, a number pad for
 direct channel entry, favourites, reminders and an auto-start setting.
 
+## What's new in 1.0.1
+
+- Crash report: if the app closes by itself, the next launch shows the
+  exact error on screen (name, message, stack trace, phase, device) so
+  it can be screenshotted and fixed for real.
+- Startup and player setup can no longer close the app: a failure shows
+  the error card instead.
+- Programme guide now covers the whole day (Overnight 00:00–06:00 added).
+
 ## What's new in 1.0.0
 
 - First test build: splash, Loading Channels, direct Live TV.
