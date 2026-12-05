@@ -59,6 +59,7 @@ class MainActivity : ComponentActivity() {
     var showEpg by mutableStateOf(false)
     var epgIndex by mutableStateOf(0)
     var epgSlot by mutableStateOf(0)
+    var epgDayOffset by mutableStateOf(0)
     var showEpgDetails by mutableStateOf(false)
     var epgDetail by mutableStateOf<Programme?>(null)
     var showMenu by mutableStateOf(false)
@@ -115,7 +116,9 @@ class MainActivity : ComponentActivity() {
                 }
 
                 override fun onIsPlayingChanged(playing: Boolean) {
-                    isPlaying = playing
+                    // Qualified: inside ExoPlayer.apply{} the bare name
+                    // resolves to Player.isPlaying (a val), not this field.
+                    this@MainActivity.isPlaying = playing
                 }
             })
         }
