@@ -109,6 +109,7 @@ fun ZaynTvRoot(act: MainActivity) {
                 1 -> LoadingScreen(act)
                 else -> LiveScreen(act)
             }
+            if (act.showCrashReport) CrashReportDialog(act)
             act.toast?.let { msg ->
                 LaunchedEffect(msg) {
                     delay(2000)
@@ -124,6 +125,45 @@ fun ZaynTvRoot(act: MainActivity) {
                 ) {
                     Text(msg, color = Color.White, fontSize = 15.sp)
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CrashReportDialog(act: MainActivity) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.94f))
+            .padding(24.dp)
+    ) {
+        Column {
+            Text(
+                "Last crash report",
+                color = Color.White,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "The app closed by itself last time. Please take a screenshot of this screen and send it — it shows the exact error.",
+                color = Color.White.copy(alpha = 0.7f),
+                fontSize = 14.sp
+            )
+            Spacer(Modifier.height(12.dp))
+            Box(
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .background(Color.White.copy(alpha = 0.08f))
+                    .padding(12.dp)
+            ) {
+                Text(act.crashText, color = Color.White, fontSize = 13.sp)
+            }
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = { act.clearCrashReport() }) {
+                Text("Close")
             }
         }
     }
