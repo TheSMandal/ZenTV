@@ -38,6 +38,9 @@ object SampleData {
     const val STREAM_DEAD_009 = "https://example.invalid/zayntv-009.m3u8"
 
     private fun dayProgrammes(base: String): List<Programme> = listOf(
+        // Overnight first: previously nothing covered 00:00–06:00, so the
+        // guide fell back to the morning programme all night.
+        Programme("$base — Overnight", 0, 360, "Sample overnight programme."),
         Programme("$base — Morning Show", 360, 540, "Sample morning programme."),
         Programme("$base — Afternoon Live", 540, 900, "Sample afternoon programme."),
         Programme("$base — Prime Time", 900, 1140, "Sample prime-time programme."),
