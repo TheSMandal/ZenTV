@@ -9,3 +9,6 @@ app/build
 *.keystore
 *.jks
 release-1.0.0/
+
+# local push bookkeeping (never in the repo)
+push-state*.json
