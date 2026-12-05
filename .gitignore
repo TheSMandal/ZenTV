@@ -1,0 +1,11 @@
+*.iml
+.gradle/
+gradle-8.7/
+/local.properties
+/.idea/
+.DS_Store
+/build
+app/build
+*.keystore
+*.jks
+release-1.0.0/
