@@ -19,10 +19,12 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import app.netlify.zayntv.data.Channel
+import app.netlify.zayntv.data.CrashLog
 import app.netlify.zayntv.data.Prefs
 import app.netlify.zayntv.data.Programme
 import app.netlify.zayntv.data.SampleData
 import app.netlify.zayntv.ui.ZaynTvRoot
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -44,7 +46,10 @@ class MainActivity : ComponentActivity() {
     var phase by mutableStateOf(0) // 0 splash, 1 loading, 2 live
     var channels by mutableStateOf(SampleData.channels)
     var channelIndex by mutableStateOf(0)
-    val currentChannel: Channel get() = channels.getOrElse(channelIndex) { channels.first() }
+    // Empty-safe: an empty playlist must never crash the Live screen.
+    val currentChannel: Channel get() = channels.getOrElse(channelIndex) {
+        channels.firstOrNull() ?: SampleData.channels.first()
+    }
 
     var showInfo by mutableStateOf(false)
     var showMiniGuide by mutableStateOf(false)
@@ -70,6 +75,8 @@ class MainActivity : ComponentActivity() {
     var playlistField by mutableStateOf("")
     var epgField by mutableStateOf("")
     var showError by mutableStateOf(false)
+    var showCrashReport by mutableStateOf(false)
+    var crashText by mutableStateOf("")
     var isBuffering by mutableStateOf(false)
     var isPlaying by mutableStateOf(true)
     var toast by mutableStateOf<String?>(null)
@@ -98,6 +105,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Crash catcher first, before anything else can fail.
+        CrashLog.install(this)
+        CrashLog.phase = 0
         prefs = Prefs(this)
         favourites = prefs.favourites()
         langIndex = langCodes.indexOf(prefs.language).coerceAtLeast(0)
@@ -132,16 +142,39 @@ class MainActivity : ComponentActivity() {
 
         setContent { ZaynTvRoot(this) }
 
-        lifecycleScope.launch {
-            delay(2200)
-            phase = 1
-            delay(1400)
-            val startIdx =
-                channels.indexOfFirst { it.number == prefs.lastChannel }.coerceAtLeast(0)
-            tuneTo(startIdx)
-            phase = 2
-            if (prefs.playlistUrl.isNotBlank()) loadRemotePlaylist(prefs.playlistUrl)
+        // If the previous run died, show the exact crash on screen so the
+        // owner can screenshot it instead of the app exiting silently.
+        CrashLog.read(this)?.let {
+            crashText = it
+            showCrashReport = true
         }
+
+        lifecycleScope.launch {
+            try {
+                delay(2200)
+                phase = 1
+                CrashLog.phase = 1
+                delay(1400)
+                val startIdx =
+                    channels.indexOfFirst { it.number == prefs.lastChannel }.coerceAtLeast(0)
+                tuneTo(startIdx)
+                phase = 2
+                CrashLog.phase = 2
+                if (prefs.playlistUrl.isNotBlank()) loadRemotePlaylist(prefs.playlistUrl)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // A startup failure must show the error card, never exit.
+                showError = true
+                showToast("Could not start playback")
+            }
+        }
+    }
+
+    fun clearCrashReport() {
+        CrashLog.clear(this)
+        crashText = ""
+        showCrashReport = false
     }
 
     override fun onDestroy() {
@@ -163,9 +196,14 @@ class MainActivity : ComponentActivity() {
         showMiniGuide = false
         showNumberPad = false
         typedNumber = ""
-        player.setMediaItem(MediaItem.fromUri(ch.streamUrl))
-        player.prepare()
-        player.play()
+        try {
+            player.setMediaItem(MediaItem.fromUri(ch.streamUrl))
+            player.prepare()
+            player.play()
+        } catch (e: Exception) {
+            // Player setup must never kill the app: show the error card.
+            showError = true
+        }
         isPlaying = true
         showInfo = true
         handler.removeCallbacks(infoRunnable)
